@@ -1,14 +1,7 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import Header from './components/Header';
-import Footer from './components/Footer';
 import MobileFloatingWhatsApp from './components/MobileFloatingWhatsApp';
 import Hero from './sections/Hero/Hero';
-import Carousel from './sections/Carousel/Carousel';
-import ShopByCategory from './sections/ShopByCategory/ShopByCategory';
-import WhyChooseUs from './sections/WhyChooseUs/WhyChooseUs';
-import BrandsShowcase from './sections/BrandsShowcase/BrandsShowcase';
-import AlternatingText from './sections/AlternatingText/AlternatingText';
-import BigText from './sections/BigText/BigText';
 import { useProductCatalog } from './hooks/useProductCatalog';
 import { useBrandCatalog } from './hooks/useBrandCatalog';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -34,6 +27,15 @@ const ProductsPage = lazyRetry(() => import('./pages/ProductsPage'));
 const BrandsPage = lazyRetry(() => import('./pages/BrandsPage'));
 const ContactPage = lazyRetry(() => import('./pages/ContactPage'));
 const AdminPage = lazyRetry(() => import('./pages/AdminPage'));
+
+// Lazy load below-the-fold homepage sections & footer so the Hero paints immediately on mobile
+const BrandsShowcase = lazyRetry(() => import('./sections/BrandsShowcase/BrandsShowcase'));
+const ShopByCategory = lazyRetry(() => import('./sections/ShopByCategory/ShopByCategory'));
+const Carousel = lazyRetry(() => import('./sections/Carousel/Carousel'));
+const WhyChooseUs = lazyRetry(() => import('./sections/WhyChooseUs/WhyChooseUs'));
+const AlternatingText = lazyRetry(() => import('./sections/AlternatingText/AlternatingText'));
+const BigText = lazyRetry(() => import('./sections/BigText/BigText'));
+const Footer = lazyRetry(() => import('./components/Footer'));
 
 // Lazy load 3D canvas only for desktop viewports
 const ViewCanvas = lazyRetry(() => import('./components/ViewCanvas'));
@@ -376,27 +378,32 @@ export default function App() {
           {/* 1. Hero Section */}
           <Hero onNavigate={navigateTo} enable3D={enable3DCanvas} />
 
-          {/* 2. Featured Brands (Logos Only, Derived from Admin Portal) */}
-          <BrandsShowcase brands={brands} onNavigate={navigateTo} />
+          {/* Below-the-fold sections lazy-loaded to keep initial mobile bundle small */}
+          <Suspense fallback={null}>
+            {/* 2. Featured Brands (Logos Only, Derived from Admin Portal) */}
+            <BrandsShowcase brands={brands} onNavigate={navigateTo} />
 
-          {/* 3. Shop by Category (Linked directly to catalogue filters) */}
-          <ShopByCategory onNavigate={navigateTo} />
+            {/* 3. Shop by Category (Linked directly to catalogue filters) */}
+            <ShopByCategory onNavigate={navigateTo} />
 
-          {/* 4. 3D Product Carousel Showcase (Featured Products) */}
-          <Carousel products={products} onNavigate={navigateTo} />
+            {/* 4. 3D Product Carousel Showcase (Featured Products) */}
+            <Carousel products={products} onNavigate={navigateTo} />
 
-          {/* 5. Why Global Trades (6 Simple Cards) */}
-          <WhyChooseUs />
+            {/* 5. Why Global Trades (6 Simple Cards) */}
+            <WhyChooseUs />
 
-          {/* 6. Social Proof & Reviews ("Trusted by Kozhikode Food Businesses") */}
-          <AlternatingText />
+            {/* 6. Social Proof & Reviews ("Trusted by Kozhikode Food Businesses") */}
+            <AlternatingText />
 
-          {/* 9. Brand Statement */}
-          <BigText />
+            {/* 9. Brand Statement */}
+            <BigText />
+          </Suspense>
         </main>
       )}
 
-      <Footer onNavigate={navigateTo} />
+      <Suspense fallback={null}>
+        <Footer onNavigate={navigateTo} />
+      </Suspense>
       <MobileFloatingWhatsApp />
     </div>
   );

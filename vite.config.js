@@ -25,7 +25,8 @@ export default defineConfig({
           (dep) =>
             !dep.includes('vendor-three') &&
             !dep.includes('vendor-pdf') &&
-            !dep.includes('vendor-supabase')
+            !dep.includes('vendor-supabase') &&
+            !dep.includes('vendor-gsap')
         ),
     },
     rollupOptions: {

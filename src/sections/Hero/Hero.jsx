@@ -1,6 +1,4 @@
-import React, { lazy, Suspense } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import React, { lazy, Suspense, useEffect, useRef } from 'react';
 import { ShieldCheck, FileText, Tag, Truck, Store } from 'lucide-react';
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import { CONTACT } from '@/constants/theme';
@@ -14,60 +12,69 @@ import { isWebGLAvailable } from '@/utils/webgl';
 // Lazy load the desktop 3D WebGL scene so mobile devices load instantly without Three.js
 const Desktop3DHero = lazy(() => import('./Desktop3DHero'));
 
-gsap.registerPlugin(useGSAP);
-
 export default function Hero({ onNavigate, enable3D = false }) {
+  const heroRef = useRef(null);
   const isDesktop = useMediaQuery('(min-width: 768px)', false);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
   const webglSupported = isWebGLAvailable();
 
-  useGSAP(
-    () => {
-      if (prefersReducedMotion || !isDesktop) {
-        gsap.set('.hero', { opacity: 1 });
-        return;
-      }
+  useEffect(() => {
+    if (prefersReducedMotion || !isDesktop) {
+      return;
+    }
 
-      const introTl = gsap.timeline();
+    let ctx;
+    let cancelled = false;
 
-      introTl
-        .set('.hero', { opacity: 1 })
-        .from('.hero-badge', {
-          y: -20,
-          opacity: 0,
-          duration: 0.6,
-        })
-        .from('.hero-header-word', {
-          scale: 2.2,
-          opacity: 0,
-          ease: 'power4.in',
-          delay: 0.1,
-          stagger: 0.4,
-        })
-        .from(
-          '.hero-subheading',
-          {
+    import('gsap').then(({ default: gsap }) => {
+      if (cancelled || !heroRef.current) return;
+      ctx = gsap.context(() => {
+        const introTl = gsap.timeline();
+
+        introTl
+          .set('.hero', { opacity: 1 })
+          .from('.hero-badge', {
+            y: -20,
             opacity: 0,
-            y: 30,
-          },
-          '+=.3'
-        )
-        .from('.hero-buttons', {
-          opacity: 0,
-          y: 10,
-          duration: 0.6,
-        })
-        .from('.hero-trust-strip', {
-          opacity: 0,
-          y: 10,
-          duration: 0.5,
-        });
-    },
-    { dependencies: [isDesktop, prefersReducedMotion] }
-  );
+            duration: 0.6,
+          })
+          .from('.hero-header-word', {
+            scale: 2.2,
+            opacity: 0,
+            ease: 'power4.in',
+            delay: 0.1,
+            stagger: 0.4,
+          })
+          .from(
+            '.hero-subheading',
+            {
+              opacity: 0,
+              y: 30,
+            },
+            '+=.3'
+          )
+          .from('.hero-buttons', {
+            opacity: 0,
+            y: 10,
+            duration: 0.6,
+          })
+          .from('.hero-trust-strip', {
+            opacity: 0,
+            y: 10,
+            duration: 0.5,
+          });
+      }, heroRef);
+    });
+
+    return () => {
+      cancelled = true;
+      if (ctx) ctx.revert();
+    };
+  }, [isDesktop, prefersReducedMotion]);
 
   return (
     <section
+      ref={heroRef}
       id="hero"
       className="hero relative w-full overflow-hidden bg-gradient-to-b from-[#EBF3FC] via-[#F4F8FC] to-[#DDEAF8]"
     >
