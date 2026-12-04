@@ -277,7 +277,7 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentPage]);
 
-  // Defer heavy Three.js / WebGL canvas until after initial paint on desktop only
+  // Defer heavy Three.js / WebGL canvas until user interaction or post-load idle on desktop
   useEffect(() => {
     if (currentPage !== 'home' || !isDesktop || prefersReducedMotion || !isWebGLAvailable()) {
       setEnable3DCanvas(false);
@@ -286,25 +286,27 @@ export default function App() {
 
     let cancelled = false;
     const activate = () => {
-      if (!cancelled) setEnable3DCanvas(true);
+      if (!cancelled) {
+        setEnable3DCanvas(true);
+      }
     };
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(activate, { timeout: 400 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback(idleId);
-      };
-    }
+    const onInteract = () => activate();
+    window.addEventListener('pointermove', onInteract, { passive: true, once: true });
+    window.addEventListener('scroll', onInteract, { passive: true, once: true });
+    window.addEventListener('keydown', onInteract, { passive: true, once: true });
 
-    const timerId = window.setTimeout(activate, 200);
+    const timerId = window.setTimeout(activate, 2600);
     return () => {
       cancelled = true;
+      window.removeEventListener('pointermove', onInteract);
+      window.removeEventListener('scroll', onInteract);
+      window.removeEventListener('keydown', onInteract);
       window.clearTimeout(timerId);
     };
   }, [currentPage, isDesktop, prefersReducedMotion]);
 
-  // Defer below-the-fold homepage sections until user scrolls or after initial paint settles
+  // Defer below-the-fold homepage sections until user scrolls/interacts or post-load idle
   useEffect(() => {
     if (currentPage !== 'home') {
       setShowBelowFold(true);
@@ -319,13 +321,14 @@ export default function App() {
       }
     };
 
-    const onScroll = () => reveal();
-    window.addEventListener('scroll', onScroll, { passive: true, once: true });
+    window.addEventListener('scroll', reveal, { passive: true, once: true });
+    window.addEventListener('touchstart', reveal, { passive: true, once: true });
 
-    const timerId = window.setTimeout(reveal, 1200);
+    const timerId = window.setTimeout(reveal, 2400);
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', reveal);
+      window.removeEventListener('touchstart', reveal);
       window.clearTimeout(timerId);
     };
   }, [currentPage]);
