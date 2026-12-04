@@ -62,7 +62,7 @@ const DEFAULT_PRODUCTS = [
   {
     id: 'monin',
     key: 'monin',
-    image: '/products/monin-syrup.jpg',
+    image: '/products/monin-syrup.webp',
     color: '#1A4C98',
     accentColor: '#00A3E0',
     brand: 'Monin Gourmet Syrups',
@@ -74,7 +74,7 @@ const DEFAULT_PRODUCTS = [
   {
     id: 'morton',
     key: 'morton',
-    image: '/products/morton-peaches.jpg',
+    image: '/products/morton-peaches.webp',
     color: '#B45309',
     accentColor: '#F59E0B',
     brand: 'Morton Choice Foods',
@@ -86,7 +86,7 @@ const DEFAULT_PRODUCTS = [
   {
     id: 'callebaut',
     key: 'callebaut',
-    image: '/products/callebaut-chocolate.jpg',
+    image: '/products/callebaut-chocolate.webp',
     color: '#3B1E08',
     accentColor: '#854D0E',
     brand: 'Barry Callebaut',
@@ -98,7 +98,7 @@ const DEFAULT_PRODUCTS = [
   {
     id: 'golden-crown',
     key: 'golden-crown',
-    image: '/products/goldencrown-mushrooms.jpg',
+    image: '/products/goldencrown-mushrooms.webp',
     color: '#14532D',
     accentColor: '#22C55E',
     brand: 'Golden Crown',
@@ -110,7 +110,7 @@ const DEFAULT_PRODUCTS = [
   {
     id: 'veeba',
     key: 'veeba',
-    image: '/products/veeba-mayo.jpg',
+    image: '/products/veeba-mayo.webp',
     color: '#991B1B',
     accentColor: '#E52528',
     brand: 'Veeba Food Services',
@@ -125,23 +125,27 @@ function resolveProductImage(p) {
   if (p.customImage) return p.customImage;
   const nameLower = (p.name || '').toLowerCase();
   if (nameLower.includes('monin') && (nameLower.includes('syrup') || nameLower.includes('mojito'))) {
-    return '/products/monin-syrup.jpg';
+    return '/products/monin-syrup.webp';
   }
   if (nameLower.includes('morton') && nameLower.includes('peach')) {
-    return '/products/morton-peaches.jpg';
+    return '/products/morton-peaches.webp';
   }
   if ((nameLower.includes('callebaut') || nameLower.includes('chocolate')) && nameLower.includes('dark')) {
-    return '/products/callebaut-chocolate.jpg';
+    return '/products/callebaut-chocolate.webp';
   }
   if (nameLower.includes('golden crown') && nameLower.includes('mushroom')) {
-    return '/products/goldencrown-mushrooms.jpg';
+    return '/products/goldencrown-mushrooms.webp';
   }
   if (nameLower.includes('veeba') && nameLower.includes('mayo')) {
-    return '/products/veeba-mayo.jpg';
+    return '/products/veeba-mayo.webp';
   }
-  if (p.image && p.image !== '/company-logo.png') return p.image;
+  if (p.image && p.image !== '/company-logo.png') {
+    return /^\/(catalog_images|products)\/.+\.jpe?g$/i.test(p.image)
+      ? p.image.replace(/\.jpe?g$/i, '.webp')
+      : p.image;
+  }
   const safeName = (p.name || '').replace(/[^a-zA-Z0-9]/g, '_');
-  return `/catalog_images/${safeName}.jpg`;
+  return `/catalog_images/${safeName}.webp`;
 }
 
 export default function Carousel({ products = [], onNavigate }) {
@@ -369,6 +373,10 @@ export default function Carousel({ products = [], onNavigate }) {
                   <img
                     src={activeProduct.image}
                     alt={activeProduct.name}
+                    width={288}
+                    height={288}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.src = '/company-logo.png';
                     }}
@@ -470,6 +478,8 @@ export default function Carousel({ products = [], onNavigate }) {
                   <img
                     src={prod.image}
                     alt={prod.name}
+                    width={64}
+                    height={64}
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {

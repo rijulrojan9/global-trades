@@ -282,7 +282,7 @@ export const CATALOG_PRODUCTS = [
   { id: 233, name: "Fortune Cheddar Cheese", category: "Frozen Foods", brand: "Fortune", size: "Bulk Block" }
 ].map((p) => ({
   ...p,
-  image: `/catalog_images/${p.name.replace(/[^a-zA-Z0-9]/g, '_')}.jpg`,
+  image: `/catalog_images/${p.name.replace(/[^a-zA-Z0-9]/g, '_')}.webp`,
 }));
 
 export const CATALOG_BRANDS = [

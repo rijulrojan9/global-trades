@@ -21,11 +21,15 @@ const DEFAULT_FEATURED_IDS = [];
 
 function normalizeProduct(p) {
   const safeName = (p.name || '').replace(/[^a-zA-Z0-9]/g, '_');
-  const defaultImage = `/catalog_images/${safeName}.jpg`;
+  const defaultImage = `/catalog_images/${safeName}.webp`;
+  let img = p.image || p.customImage || defaultImage;
+  if (typeof img === 'string' && /^\/(catalog_images|products)\/.+\.jpe?g$/i.test(img)) {
+    img = img.replace(/\.jpe?g$/i, '.webp');
+  }
   return {
     ...p,
     size: p.size || p.packSize || '',
-    image: p.image || p.customImage || defaultImage,
+    image: img,
     isFeatured: Boolean(p.isFeatured),
   };
 }
@@ -167,7 +171,7 @@ export function useProductCatalog() {
         brand: productData.brand?.trim() || 'Global Trades',
         category: productData.category || 'General',
         size: productData.size?.trim() || 'Standard Pack',
-        image: productData.image?.trim() || `/catalog_images/${safeName}.jpg`,
+        image: productData.image?.trim() || `/catalog_images/${safeName}.webp`,
         inStock: productData.inStock !== false,
         isFeatured: Boolean(productData.isFeatured),
         createdAt: new Date().toISOString(),

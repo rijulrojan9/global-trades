@@ -16,12 +16,18 @@ const Desktop3DHero = lazy(() => import('./Desktop3DHero'));
 
 gsap.registerPlugin(useGSAP);
 
-export default function Hero({ onNavigate }) {
-  const isDesktop = useMediaQuery('(min-width: 768px)', true);
+export default function Hero({ onNavigate, enable3D = false }) {
+  const isDesktop = useMediaQuery('(min-width: 768px)', false);
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
   const webglSupported = isWebGLAvailable();
 
   useGSAP(
     () => {
+      if (prefersReducedMotion) {
+        gsap.set('.hero', { opacity: 1 });
+        return;
+      }
+
       const introTl = gsap.timeline();
 
       introTl
@@ -57,7 +63,7 @@ export default function Hero({ onNavigate }) {
           duration: 0.5,
         });
     },
-    { dependencies: [isDesktop] }
+    { dependencies: [isDesktop, prefersReducedMotion] }
   );
 
   return (
@@ -65,8 +71,8 @@ export default function Hero({ onNavigate }) {
       id="hero"
       className="hero relative w-full overflow-hidden bg-gradient-to-b from-[#EBF3FC] via-[#F4F8FC] to-[#DDEAF8]"
     >
-      {/* Background Medallion: 3D WebGL scene with 2D watermark fallback when WebGL is disabled */}
-      {webglSupported ? (
+      {/* Background Medallion: 2D watermark immediately on mobile/initial paint; 3D WebGL deferred on desktop */}
+      {enable3D && isDesktop && webglSupported && !prefersReducedMotion ? (
         <Suspense fallback={<MobileHeroWatermark />}>
           <Desktop3DHero isDesktop={isDesktop} />
         </Suspense>

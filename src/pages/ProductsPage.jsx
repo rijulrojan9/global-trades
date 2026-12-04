@@ -530,7 +530,11 @@ export default function ProductsPage({
 function ProductCatalogCard({ product }) {
   const [imageError, setImageError] = useState(false);
   const safeName = (product.name || '').replace(/[^a-zA-Z0-9]/g, '_');
-  const imageSrc = product.image || `/catalog_images/${safeName}.jpg`;
+  const rawImage = product.image || `/catalog_images/${safeName}.webp`;
+  const imageSrc =
+    typeof rawImage === 'string' && /^\/(catalog_images|products)\/.+\.jpe?g$/i.test(rawImage)
+      ? rawImage.replace(/\.jpe?g$/i, '.webp')
+      : rawImage;
 
   const whatsappMessage = encodeURIComponent(
     `Hello Global Trades, I am interested in wholesale supply for ${product.name}.`
@@ -545,9 +549,12 @@ function ProductCatalogCard({ product }) {
             <img
               src={imageSrc}
               alt={product.name}
+              width={320}
+              height={320}
               onError={() => setImageError(true)}
               className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="flex flex-col items-center justify-center text-center p-4">

@@ -53,6 +53,8 @@ export default class ErrorBoundary extends React.Component {
             <img
               src={BRANDING.LOGO_PATH}
               alt="Global Trades"
+              width={80}
+              height={80}
               className="size-full object-contain"
               onError={(e) => {
                 e.currentTarget.src = '/company-logo.png';

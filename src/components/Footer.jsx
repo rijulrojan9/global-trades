@@ -16,6 +16,10 @@ export default function Footer({ onNavigate }) {
                 <img
                   src={BRANDING.LOGO_PATH}
                   alt="Global Trades Logo"
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
                   className="size-full object-contain"
                 />
               </div>

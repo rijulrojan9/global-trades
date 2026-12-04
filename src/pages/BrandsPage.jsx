@@ -247,6 +247,10 @@ export default function BrandsPage({
                       <img
                         src={brand.logo}
                         alt={`${brand.name} official logo`}
+                        width={200}
+                        height={100}
+                        loading="lazy"
+                        decoding="async"
                         className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
                         onError={(e) => {
                           if (brand.logo && brand.logo.endsWith('.png')) {

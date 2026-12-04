@@ -69,8 +69,11 @@ export default function AlternatingText() {
             <img
               src={BRANDING.LOGO_PATH}
               alt=""
+              width={288}
+              height={288}
               className="size-full object-contain filter drop-shadow-sm"
               loading="lazy"
+              decoding="async"
             />
           </div>
         </div>
@@ -140,7 +143,7 @@ export default function AlternatingText() {
                 </div>
 
                 <div className="shrink-0 flex items-center opacity-70" title="Verified Global Trades Client">
-                  <img src={BRANDING.LOGO_PATH} alt="Global Trades" className="size-4 object-contain" />
+                  <img src={BRANDING.LOGO_PATH} alt="Global Trades" width={16} height={16} loading="lazy" decoding="async" className="size-4 object-contain" />
                 </div>
               </div>
             </div>

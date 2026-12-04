@@ -19,6 +19,10 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 900,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !dep.includes('vendor-three') && !dep.includes('vendor-pdf')),
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {

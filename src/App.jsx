@@ -11,6 +11,8 @@ import AlternatingText from './sections/AlternatingText/AlternatingText';
 import BigText from './sections/BigText/BigText';
 import { useProductCatalog } from './hooks/useProductCatalog';
 import { useBrandCatalog } from './hooks/useBrandCatalog';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { isWebGLAvailable } from './utils/webgl';
 
 // Resilient code-splitting with auto-recovery on deployment chunk hash mismatches
 function lazyRetry(factory) {
@@ -45,6 +47,10 @@ function PageFallback() {
 }
 
 export default function App() {
+  const isDesktop = useMediaQuery('(min-width: 768px)', false);
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
+  const [enable3DCanvas, setEnable3DCanvas] = useState(false);
+
   const {
     products,
     addProduct,
@@ -268,6 +274,33 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [currentPage]);
 
+  // Defer heavy Three.js / WebGL canvas until after initial paint on desktop only
+  useEffect(() => {
+    if (currentPage !== 'home' || !isDesktop || prefersReducedMotion || !isWebGLAvailable()) {
+      setEnable3DCanvas(false);
+      return;
+    }
+
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setEnable3DCanvas(true);
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(activate, { timeout: 400 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+
+    const timerId = window.setTimeout(activate, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [currentPage, isDesktop, prefersReducedMotion]);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden font-sans bg-[#F4F8FC]">
       <Header
@@ -333,13 +366,15 @@ export default function App() {
         </main>
       ) : (
         <main className="relative">
-          {/* 3D Animated Background Logo Canvas (matching computer & mobile) */}
-          <Suspense fallback={null}>
-            <ViewCanvas />
-          </Suspense>
+          {/* 3D Animated Background Logo Canvas (desktop only, deferred after initial paint) */}
+          {enable3DCanvas && (
+            <Suspense fallback={null}>
+              <ViewCanvas />
+            </Suspense>
+          )}
 
           {/* 1. Hero Section */}
-          <Hero onNavigate={navigateTo} />
+          <Hero onNavigate={navigateTo} enable3D={enable3DCanvas} />
 
           {/* 2. Featured Brands (Logos Only, Derived from Admin Portal) */}
           <BrandsShowcase brands={brands} onNavigate={navigateTo} />

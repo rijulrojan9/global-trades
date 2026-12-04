@@ -35,8 +35,12 @@ export default function MobileHeroWatermark() {
           <img
             src={logoSrc}
             alt=""
+            width={288}
+            height={288}
             className="size-full object-contain filter drop-shadow-sm"
             loading="eager"
+            decoding="async"
+            fetchPriority="high"
           />
         </div>
       </div>

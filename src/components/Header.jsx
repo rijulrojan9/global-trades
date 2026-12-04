@@ -25,6 +25,10 @@ export default function Header({ currentPage = 'home', activeSection = 'hero', o
             <img
               src={BRANDING.LOGO_PATH}
               alt="Global Trades Logo"
+              width={48}
+              height={48}
+              decoding="async"
+              fetchPriority="high"
               className="size-full object-contain"
             />
           </div>

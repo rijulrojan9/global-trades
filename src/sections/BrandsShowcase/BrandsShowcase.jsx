@@ -63,8 +63,11 @@ export default function BrandsShowcase({
                   <img
                     src={currentSrc}
                     alt={`${brand.name} logo`}
+                    width={160}
+                    height={80}
                     className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
                     loading="lazy"
+                    decoding="async"
                     onError={() => handleImageError(brandKey, brand.logo)}
                   />
                 ) : (

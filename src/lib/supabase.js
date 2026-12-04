@@ -128,7 +128,11 @@ export function getSupabaseClient() {
 export function transformPostgresRow(row) {
   if (!row) return null;
   const safeName = (row.name || '').replace(/[^a-zA-Z0-9]/g, '_');
-  const defaultImage = `/catalog_images/${safeName}.jpg`;
+  const defaultImage = `/catalog_images/${safeName}.webp`;
+  let img = row.custom_image || defaultImage;
+  if (typeof img === 'string' && /^\/(catalog_images|products)\/.+\.jpe?g$/i.test(img)) {
+    img = img.replace(/\.jpe?g$/i, '.webp');
+  }
 
   return {
     id: Number(row.id),
@@ -142,7 +146,7 @@ export function transformPostgresRow(row) {
     description: row.description || '',
     features: Array.isArray(row.features) ? row.features : [],
     isFeatured: Boolean(row.is_featured),
-    image: row.custom_image || defaultImage,
+    image: img,
     customImage: row.custom_image || null,
   };
 }
@@ -152,7 +156,7 @@ export function transformPostgresRow(row) {
  */
 export function transformProductToRow(p) {
   const safeName = (p.name || '').replace(/[^a-zA-Z0-9]/g, '_');
-  const defaultImage = `/catalog_images/${safeName}.jpg`;
+  const defaultImage = `/catalog_images/${safeName}.webp`;
 
   return {
     id: Number(p.id),
