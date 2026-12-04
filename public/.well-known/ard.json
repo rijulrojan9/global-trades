@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "name": "Global Trades Calicut",
+  "description": "Authorized wholesale distributor, dealer, and C&F agent of gourmet syrups, cafe supplies, bakery ingredients, and processed foods in Kozhikode (Calicut), Kerala.",
+  "url": "https://globaltrades.store/",
+  "contact": {
+    "phone": "+91 94479 31507",
+    "whatsapp": "https://wa.me/914952765320",
+    "email": "globaltrades2011@gmail.com"
+  },
+  "resources": [
+    {
+      "name": "Home",
+      "url": "https://globaltrades.store/",
+      "type": "text/html"
+    },
+    {
+      "name": "Wholesale Products Catalogue",
+      "url": "https://globaltrades.store/products",
+      "type": "text/html"
+    },
+    {
+      "name": "Partner Brands",
+      "url": "https://globaltrades.store/brands",
+      "type": "text/html"
+    },
+    {
+      "name": "Contact & Location",
+      "url": "https://globaltrades.store/contact",
+      "type": "text/html"
+    },
+    {
+      "name": "LLM Documentation",
+      "url": "https://globaltrades.store/llms.txt",
+      "type": "text/plain"
+    },
+    {
+      "name": "Sitemap",
+      "url": "https://globaltrades.store/sitemap.xml",
+      "type": "application/xml"
+    }
+  ]
+}
