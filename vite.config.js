@@ -21,7 +21,12 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     modulePreload: {
       resolveDependencies: (_filename, deps) =>
-        deps.filter((dep) => !dep.includes('vendor-three') && !dep.includes('vendor-pdf')),
+        deps.filter(
+          (dep) =>
+            !dep.includes('vendor-three') &&
+            !dep.includes('vendor-pdf') &&
+            !dep.includes('vendor-supabase')
+        ),
     },
     rollupOptions: {
       output: {

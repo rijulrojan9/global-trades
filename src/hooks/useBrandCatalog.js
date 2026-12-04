@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { DEFAULT_WHOLESALE_BRANDS } from '@/data/wholesaleBrands';
-import {
-  fetchFeaturedBrandNamesFromPostgres,
-  saveFeaturedBrandNamesToPostgres,
-  subscribeToFeaturedBrands,
-  isSupabaseConfigured,
-} from '@/lib/supabase';
+
+const loadSupabase = () => import('@/lib/supabase');
 
 export const DEFAULT_TRUSTED_BRANDS = DEFAULT_WHOLESALE_BRANDS;
 
@@ -64,35 +60,57 @@ export function useBrandCatalog() {
     return DEFAULT_TRUSTED_BRANDS;
   });
 
-  // Sync featured brands from Supabase so mobile phones and computers stay in 100% lockstep
+  // Sync featured brands from Supabase after initial paint so mobile phones and computers stay in lockstep
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    let cancelled = false;
+    let unsubscribe = () => {};
 
-    fetchFeaturedBrandNamesFromPostgres().then((brandNames) => {
-      if (Array.isArray(brandNames)) {
-        const featuredSet = new Set(brandNames.map((n) => n.toLowerCase().trim()));
-        setBrands((current) =>
-          current.map((b) => ({
-            ...b,
-            isFeatured: featuredSet.has((b.name || '').toLowerCase().trim()),
-          }))
-        );
+    const initBrandsCloud = async () => {
+      try {
+        const mod = await loadSupabase();
+        if (cancelled || !mod.isSupabaseConfigured()) return;
+
+        mod.fetchFeaturedBrandNamesFromPostgres().then((brandNames) => {
+          if (cancelled || !Array.isArray(brandNames)) return;
+          const featuredSet = new Set(brandNames.map((n) => n.toLowerCase().trim()));
+          setBrands((current) =>
+            current.map((b) => ({
+              ...b,
+              isFeatured: featuredSet.has((b.name || '').toLowerCase().trim()),
+            }))
+          );
+        });
+
+        unsubscribe = mod.subscribeToFeaturedBrands((brandNames) => {
+          if (Array.isArray(brandNames)) {
+            const featuredSet = new Set(brandNames.map((n) => n.toLowerCase().trim()));
+            setBrands((current) =>
+              current.map((b) => ({
+                ...b,
+                isFeatured: featuredSet.has((b.name || '').toLowerCase().trim()),
+              }))
+            );
+          }
+        });
+      } catch (err) {
+        console.warn('Supabase brand sync skipped:', err);
       }
-    });
+    };
 
-    const unsubscribe = subscribeToFeaturedBrands((brandNames) => {
-      if (Array.isArray(brandNames)) {
-        const featuredSet = new Set(brandNames.map((n) => n.toLowerCase().trim()));
-        setBrands((current) =>
-          current.map((b) => ({
-            ...b,
-            isFeatured: featuredSet.has((b.name || '').toLowerCase().trim()),
-          }))
-        );
+    const scheduleId =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? window.requestIdleCallback(initBrandsCloud, { timeout: 600 })
+        : window.setTimeout(initBrandsCloud, 250);
+
+    return () => {
+      cancelled = true;
+      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(scheduleId);
+      } else {
+        window.clearTimeout(scheduleId);
       }
-    });
-
-    return () => unsubscribe();
+      unsubscribe();
+    };
   }, []);
 
   // Save to localStorage whenever brands change
@@ -106,12 +124,16 @@ export function useBrandCatalog() {
 
   // Helper to persist featured brand names to Supabase
   const syncFeaturedToCloud = useCallback((brandList) => {
-    if (isSupabaseConfigured()) {
-      const featuredNames = brandList
-        .filter((b) => Boolean(b.isFeatured))
-        .map((b) => b.name);
-      saveFeaturedBrandNamesToPostgres(featuredNames).catch(console.warn);
-    }
+    const featuredNames = brandList
+      .filter((b) => Boolean(b.isFeatured))
+      .map((b) => b.name);
+    loadSupabase()
+      .then((mod) => {
+        if (mod.isSupabaseConfigured()) {
+          return mod.saveFeaturedBrandNamesToPostgres(featuredNames);
+        }
+      })
+      .catch(console.warn);
   }, []);
 
   // Add brand

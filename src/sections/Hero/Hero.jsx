@@ -23,7 +23,7 @@ export default function Hero({ onNavigate, enable3D = false }) {
 
   useGSAP(
     () => {
-      if (prefersReducedMotion) {
+      if (prefersReducedMotion || !isDesktop) {
         gsap.set('.hero', { opacity: 1 });
         return;
       }

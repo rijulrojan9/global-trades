@@ -1,12 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { CATALOG_PRODUCTS } from '@/data/catalogProducts';
-import {
-  subscribeToPostgresCatalog,
-  fetchCatalogFromPostgres,
-  saveCatalogToPostgres,
-  updateProductInPostgres,
-  isSupabaseConfigured,
-} from '@/lib/supabase';
+
+const loadSupabase = () => import('@/lib/supabase');
 
 const STORAGE_KEY = 'gt_wholesale_catalog_v2';
 
@@ -53,7 +48,7 @@ export function useProductCatalog() {
     return rawProducts.map(normalizeProduct);
   });
 
-  const [isCloudConnected, setIsCloudConnected] = useState(() => isSupabaseConfigured());
+  const [isCloudConnected, setIsCloudConnected] = useState(false);
   const isInternalUpdate = useRef(false);
 
   // Synchronize state changes to localStorage and PostgreSQL
@@ -69,73 +64,101 @@ export function useProductCatalog() {
     }
 
     // Broadcast to PostgreSQL in the background so all phones & computers update instantly
-    if (isSupabaseConfigured()) {
-      saveCatalogToPostgres(nextProducts).catch((err) => {
+    loadSupabase()
+      .then((mod) => {
+        if (mod.isSupabaseConfigured()) {
+          return mod.saveCatalogToPostgres(nextProducts);
+        }
+      })
+      .catch((err) => {
         console.warn('PostgreSQL sync background warning:', err);
       });
-    }
 
     setTimeout(() => {
       isInternalUpdate.current = false;
     }, 100);
   }, []);
 
-  // Listen to real-time Cloud updates from PostgreSQL (Supabase / pgAdmin 4)
+  // Listen to real-time Cloud updates from PostgreSQL (Supabase / pgAdmin 4), deferred after initial paint
   useEffect(() => {
-    const checkCloud = () => setIsCloudConnected(isSupabaseConfigured());
-    window.addEventListener('supabase-config-updated', checkCloud);
+    let cancelled = false;
+    let unsubscribe = () => {};
+    let checkCloud = () => {};
 
-    // Initial fetch from PostgreSQL if configured
-    if (isSupabaseConfigured()) {
-      fetchCatalogFromPostgres().then((dbProducts) => {
-        if (Array.isArray(dbProducts) && dbProducts.length > 0) {
-          setProducts((current) => {
-            const normalized = dbProducts.map(normalizeProduct);
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-              window.dispatchEvent(new Event('catalog-updated'));
-            } catch (_) {}
-            return normalized;
+    const initCloud = async () => {
+      try {
+        const mod = await loadSupabase();
+        if (cancelled) return;
+
+        setIsCloudConnected(mod.isSupabaseConfigured());
+        checkCloud = () => setIsCloudConnected(mod.isSupabaseConfigured());
+        window.addEventListener('supabase-config-updated', checkCloud);
+
+        if (mod.isSupabaseConfigured()) {
+          mod.fetchCatalogFromPostgres().then((dbProducts) => {
+            if (cancelled) return;
+            if (Array.isArray(dbProducts) && dbProducts.length > 0) {
+              setProducts(() => {
+                const normalized = dbProducts.map(normalizeProduct);
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+                  window.dispatchEvent(new Event('catalog-updated'));
+                } catch (_) {}
+                return normalized;
+              });
+            }
           });
         }
-      });
-    }
 
-    // Subscribe to live row edits from pgAdmin 4 or other devices
-    const unsubscribe = subscribeToPostgresCatalog(
-      (changedProduct) => {
-        if (isInternalUpdate.current) return;
-        const normalizedItem = normalizeProduct(changedProduct);
-        setProducts((current) => {
-          const index = current.findIndex((p) => p.id === normalizedItem.id);
-          let next;
-          if (index !== -1) {
-            next = [...current];
-            next[index] = { ...next[index], ...normalizedItem };
-          } else {
-            next = [normalizedItem, ...current];
+        unsubscribe = mod.subscribeToPostgresCatalog(
+          (changedProduct) => {
+            if (isInternalUpdate.current) return;
+            const normalizedItem = normalizeProduct(changedProduct);
+            setProducts((current) => {
+              const index = current.findIndex((p) => p.id === normalizedItem.id);
+              let next;
+              if (index !== -1) {
+                next = [...current];
+                next[index] = { ...next[index], ...normalizedItem };
+              } else {
+                next = [normalizedItem, ...current];
+              }
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                window.dispatchEvent(new Event('catalog-updated'));
+              } catch (_) {}
+              return next;
+            });
+          },
+          (deletedId) => {
+            if (isInternalUpdate.current) return;
+            setProducts((current) => {
+              const next = current.filter((p) => p.id !== deletedId);
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+                window.dispatchEvent(new Event('catalog-updated'));
+              } catch (_) {}
+              return next;
+            });
           }
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-            window.dispatchEvent(new Event('catalog-updated'));
-          } catch (_) {}
-          return next;
-        });
-      },
-      (deletedId) => {
-        if (isInternalUpdate.current) return;
-        setProducts((current) => {
-          const next = current.filter((p) => p.id !== deletedId);
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-            window.dispatchEvent(new Event('catalog-updated'));
-          } catch (_) {}
-          return next;
-        });
+        );
+      } catch (err) {
+        console.warn('Supabase initialization skipped:', err);
       }
-    );
+    };
+
+    const scheduleId =
+      typeof window !== 'undefined' && 'requestIdleCallback' in window
+        ? window.requestIdleCallback(initCloud, { timeout: 600 })
+        : window.setTimeout(initCloud, 250);
 
     return () => {
+      cancelled = true;
+      if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(scheduleId);
+      } else {
+        window.clearTimeout(scheduleId);
+      }
       unsubscribe();
       window.removeEventListener('supabase-config-updated', checkCloud);
     };
@@ -200,8 +223,14 @@ export function useProductCatalog() {
         return p;
       });
 
-      if (updatedItem && isSupabaseConfigured()) {
-        updateProductInPostgres(updatedItem).catch(console.warn);
+      if (updatedItem) {
+        loadSupabase()
+          .then((mod) => {
+            if (mod.isSupabaseConfigured()) {
+              return mod.updateProductInPostgres(updatedItem);
+            }
+          })
+          .catch(console.warn);
       }
 
       persist(updated);
@@ -228,8 +257,14 @@ export function useProductCatalog() {
         return p;
       });
 
-      if (toggledItem && isSupabaseConfigured()) {
-        updateProductInPostgres(toggledItem).catch(console.warn);
+      if (toggledItem) {
+        loadSupabase()
+          .then((mod) => {
+            if (mod.isSupabaseConfigured()) {
+              return mod.updateProductInPostgres(toggledItem);
+            }
+          })
+          .catch(console.warn);
       }
 
       persist(updated);
