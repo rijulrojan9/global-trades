@@ -9,6 +9,7 @@ import Button from '@/components/Button';
 import { TextSplitter } from '@/components/TextSplitter';
 import MobileHeroWatermark from './MobileHeroWatermark';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { isWebGLAvailable } from '@/utils/webgl';
 
 // Lazy load the desktop 3D WebGL scene so mobile devices load instantly without Three.js
 const Desktop3DHero = lazy(() => import('./Desktop3DHero'));
@@ -17,6 +18,7 @@ gsap.registerPlugin(useGSAP);
 
 export default function Hero({ onNavigate }) {
   const isDesktop = useMediaQuery('(min-width: 768px)', true);
+  const webglSupported = isWebGLAvailable();
 
   useGSAP(
     () => {
@@ -63,10 +65,14 @@ export default function Hero({ onNavigate }) {
       id="hero"
       className="hero relative w-full overflow-hidden bg-gradient-to-b from-[#EBF3FC] via-[#F4F8FC] to-[#DDEAF8]"
     >
-      {/* Background Medallion: 3D WebGL scene matching computer on mobile */}
-      <Suspense fallback={<MobileHeroWatermark />}>
-        <Desktop3DHero isDesktop={isDesktop} />
-      </Suspense>
+      {/* Background Medallion: 3D WebGL scene with 2D watermark fallback when WebGL is disabled */}
+      {webglSupported ? (
+        <Suspense fallback={<MobileHeroWatermark />}>
+          <Desktop3DHero isDesktop={isDesktop} />
+        </Suspense>
+      ) : (
+        <MobileHeroWatermark />
+      )}
 
       <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-4 md:px-8 relative z-10">
         {/* First Fold: Hero Banner with Clean Hierarchy */}
