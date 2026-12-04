@@ -52,6 +52,7 @@ export default function App() {
   const isDesktop = useMediaQuery('(min-width: 768px)', false);
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', false);
   const [enable3DCanvas, setEnable3DCanvas] = useState(false);
+  const [showBelowFold, setShowBelowFold] = useState(false);
 
   const {
     products,
@@ -303,6 +304,32 @@ export default function App() {
     };
   }, [currentPage, isDesktop, prefersReducedMotion]);
 
+  // Defer below-the-fold homepage sections until user scrolls or after initial paint settles
+  useEffect(() => {
+    if (currentPage !== 'home') {
+      setShowBelowFold(true);
+      return;
+    }
+
+    let revealed = false;
+    const reveal = () => {
+      if (!revealed) {
+        revealed = true;
+        setShowBelowFold(true);
+      }
+    };
+
+    const onScroll = () => reveal();
+    window.addEventListener('scroll', onScroll, { passive: true, once: true });
+
+    const timerId = window.setTimeout(reveal, 1200);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.clearTimeout(timerId);
+    };
+  }, [currentPage]);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden font-sans bg-[#F4F8FC]">
       <Header
@@ -378,32 +405,36 @@ export default function App() {
           {/* 1. Hero Section */}
           <Hero onNavigate={navigateTo} enable3D={enable3DCanvas} />
 
-          {/* Below-the-fold sections lazy-loaded to keep initial mobile bundle small */}
-          <Suspense fallback={null}>
-            {/* 2. Featured Brands (Logos Only, Derived from Admin Portal) */}
-            <BrandsShowcase brands={brands} onNavigate={navigateTo} />
+          {/* Below-the-fold sections deferred until scroll/post-LCP to keep initial mobile load fast */}
+          {showBelowFold && (
+            <Suspense fallback={null}>
+              {/* 2. Featured Brands (Logos Only, Derived from Admin Portal) */}
+              <BrandsShowcase brands={brands} onNavigate={navigateTo} />
 
-            {/* 3. Shop by Category (Linked directly to catalogue filters) */}
-            <ShopByCategory onNavigate={navigateTo} />
+              {/* 3. Shop by Category (Linked directly to catalogue filters) */}
+              <ShopByCategory onNavigate={navigateTo} />
 
-            {/* 4. 3D Product Carousel Showcase (Featured Products) */}
-            <Carousel products={products} onNavigate={navigateTo} />
+              {/* 4. 3D Product Carousel Showcase (Featured Products) */}
+              <Carousel products={products} onNavigate={navigateTo} />
 
-            {/* 5. Why Global Trades (6 Simple Cards) */}
-            <WhyChooseUs />
+              {/* 5. Why Global Trades (6 Simple Cards) */}
+              <WhyChooseUs />
 
-            {/* 6. Social Proof & Reviews ("Trusted by Kozhikode Food Businesses") */}
-            <AlternatingText />
+              {/* 6. Social Proof & Reviews ("Trusted by Kozhikode Food Businesses") */}
+              <AlternatingText />
 
-            {/* 9. Brand Statement */}
-            <BigText />
-          </Suspense>
+              {/* 9. Brand Statement */}
+              <BigText />
+            </Suspense>
+          )}
         </main>
       )}
 
-      <Suspense fallback={null}>
-        <Footer onNavigate={navigateTo} />
-      </Suspense>
+      {(showBelowFold || currentPage !== 'home') && (
+        <Suspense fallback={null}>
+          <Footer onNavigate={navigateTo} />
+        </Suspense>
+      )}
       <MobileFloatingWhatsApp />
     </div>
   );
