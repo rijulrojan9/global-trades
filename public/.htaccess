@@ -29,6 +29,9 @@
   ExpiresByType image/svg+xml "access plus 1 year"
   ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType application/pdf "access plus 1 day"
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType text/plain "access plus 0 seconds"
+  ExpiresByType text/markdown "access plus 0 seconds"
 </IfModule>
 
 # Gzip / Deflate Compression
