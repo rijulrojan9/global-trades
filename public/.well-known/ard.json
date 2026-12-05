@@ -1,43 +1,59 @@
 {
-  "version": "1.0",
+  "specVersion": "0.91",
   "name": "Global Trades Calicut",
   "description": "Authorized wholesale distributor, dealer, and C&F agent of gourmet syrups, cafe supplies, bakery ingredients, and processed foods in Kozhikode (Calicut), Kerala.",
-  "url": "https://globaltrades.store/",
-  "contact": {
-    "phone": "+91 94479 31507",
-    "whatsapp": "https://wa.me/914952765320",
-    "email": "globaltrades2011@gmail.com"
-  },
-  "resources": [
+  "entries": [
     {
-      "name": "Home",
-      "url": "https://globaltrades.store/",
-      "type": "text/html"
-    },
-    {
-      "name": "Wholesale Products Catalogue",
-      "url": "https://globaltrades.store/products",
-      "type": "text/html"
-    },
-    {
-      "name": "Partner Brands",
-      "url": "https://globaltrades.store/brands",
-      "type": "text/html"
-    },
-    {
-      "name": "Contact & Location",
-      "url": "https://globaltrades.store/contact",
-      "type": "text/html"
-    },
-    {
-      "name": "LLM Documentation",
+      "identifier": "urn:air:globaltrades.store:docs:llms",
+      "displayName": "Global Trades Calicut Documentation",
+      "type": "text/markdown",
+      "description": "Structured overview, business details, contact channels, and wholesale directory links for Global Trades Calicut.",
+      "tags": ["wholesale", "food-service", "cafe-supplies", "kozhikode"],
+      "representativeQueries": [
+        "What does Global Trades Calicut supply?",
+        "Where is Global Trades located in Kozhikode?"
+      ],
       "url": "https://globaltrades.store/llms.txt",
-      "type": "text/plain"
+      "trustManifest": {
+        "identity": "https://globaltrades.store"
+      }
     },
     {
-      "name": "Sitemap",
-      "url": "https://globaltrades.store/sitemap.xml",
-      "type": "application/xml"
+      "identifier": "urn:air:globaltrades.store:catalog:products",
+      "displayName": "Wholesale Product Catalogue",
+      "type": "text/html",
+      "description": "Wholesale food service catalog featuring Monin syrups, Barry Callebaut chocolate, Veeba sauces, bakery ingredients, and frozen foods.",
+      "tags": ["products", "catalog", "wholesale"],
+      "representativeQueries": [
+        "Browse Global Trades wholesale products",
+        "Check Monin syrups and cafe supplies in Kozhikode"
+      ],
+      "url": "https://globaltrades.store/products",
+      "trustManifest": {
+        "identity": "https://globaltrades.store"
+      }
+    },
+    {
+      "identifier": "urn:air:globaltrades.store:catalog:brands",
+      "displayName": "Authorized Partner Brands",
+      "type": "text/html",
+      "description": "Directory of authorized wholesale food service and culinary brands distributed by Global Trades.",
+      "tags": ["brands", "distributors"],
+      "url": "https://globaltrades.store/brands",
+      "trustManifest": {
+        "identity": "https://globaltrades.store"
+      }
+    },
+    {
+      "identifier": "urn:air:globaltrades.store:info:contact",
+      "displayName": "Store Location & Contact",
+      "type": "text/html",
+      "description": "PT Usha Rd, 4th Gate, Vellayil, Kozhikode store pickup details, phone (+91 94479 31507), and WhatsApp orders.",
+      "tags": ["contact", "location", "whatsapp"],
+      "url": "https://globaltrades.store/contact",
+      "trustManifest": {
+        "identity": "https://globaltrades.store"
+      }
     }
   ]
 }
