@@ -296,7 +296,7 @@ export default function App() {
     window.addEventListener('scroll', onInteract, { passive: true, once: true });
     window.addEventListener('keydown', onInteract, { passive: true, once: true });
 
-    const timerId = window.setTimeout(activate, 2600);
+    const timerId = window.setTimeout(activate, 4500);
     return () => {
       cancelled = true;
       window.removeEventListener('pointermove', onInteract);
@@ -324,7 +324,7 @@ export default function App() {
     window.addEventListener('scroll', reveal, { passive: true, once: true });
     window.addEventListener('touchstart', reveal, { passive: true, once: true });
 
-    const timerId = window.setTimeout(reveal, 2400);
+    const timerId = window.setTimeout(reveal, 3500);
 
     return () => {
       window.removeEventListener('scroll', reveal);
