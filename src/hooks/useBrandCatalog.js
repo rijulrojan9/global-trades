@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { DEFAULT_WHOLESALE_BRANDS } from '@/data/wholesaleBrands';
 
 const loadSupabase = () => import('@/lib/supabase');
-
-export const DEFAULT_TRUSTED_BRANDS = DEFAULT_WHOLESALE_BRANDS;
+const loadDefaultBrands = () => import('@/data/wholesaleBrands');
 
 const STORAGE_KEY = 'gt_trusted_brands_catalog';
 const DELETED_KEY = 'gt_deleted_brand_ids';
@@ -13,52 +11,65 @@ export function useBrandCatalog() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        let parsed = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const deletedIds = new Set(
             JSON.parse(localStorage.getItem(DELETED_KEY) || '[]')
           );
-          const defaultByName = new Map(
-            DEFAULT_WHOLESALE_BRANDS.map((b) => [b.name.toLowerCase().trim(), b])
+          return parsed.filter(
+            (b) => !deletedIds.has(b.id) && !deletedIds.has(String(b.name || '').toLowerCase().trim())
           );
-
-          // Merge saved brands with default specifications; auto-fill logo if empty or missing
-          const updated = parsed
-            .filter((b) => !deletedIds.has(b.id) && !deletedIds.has(String(b.name || '').toLowerCase().trim()))
-            .map((brand) => {
-              const defaultBrand = defaultByName.get((brand.name || '').toLowerCase().trim());
-              const hasValidLogo =
-                brand.logo &&
-                typeof brand.logo === 'string' &&
-                brand.logo.trim() !== '' &&
-                !brand.logo.endsWith('undefined');
-
-              return {
-                ...(defaultBrand || {}),
-                ...brand,
-                logo: hasValidLogo ? brand.logo : (defaultBrand?.logo || ''),
-              };
-            });
-
-          // Include any missing catalog brands, EXCEPT those deleted by user
-          const existingNames = new Set(
-            updated.map((b) => (b.name || '').toLowerCase().trim())
-          );
-          const missing = DEFAULT_WHOLESALE_BRANDS.filter(
-            (b) =>
-              !existingNames.has(b.name.toLowerCase().trim()) &&
-              !deletedIds.has(b.id) &&
-              !deletedIds.has(b.name.toLowerCase().trim())
-          );
-
-          return [...updated, ...missing];
         }
       }
     } catch (e) {
       console.warn('Failed to load trusted brands from localStorage:', e);
     }
-    return DEFAULT_TRUSTED_BRANDS;
+    return [];
   });
+
+  // Load default wholesale brands lazily so initial mobile hero bundle stays small
+  useEffect(() => {
+    let cancelled = false;
+    loadDefaultBrands().then(({ DEFAULT_WHOLESALE_BRANDS }) => {
+      if (cancelled) return;
+      setBrands((prev) => {
+        if (!prev || prev.length === 0) return DEFAULT_WHOLESALE_BRANDS;
+        let deletedIds = new Set();
+        try {
+          deletedIds = new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'));
+        } catch (_) {}
+        const defaultByName = new Map(
+          DEFAULT_WHOLESALE_BRANDS.map((b) => [b.name.toLowerCase().trim(), b])
+        );
+        const updated = prev
+          .filter((b) => !deletedIds.has(b.id) && !deletedIds.has(String(b.name || '').toLowerCase().trim()))
+          .map((brand) => {
+            const defaultBrand = defaultByName.get((brand.name || '').toLowerCase().trim());
+            const hasValidLogo =
+              brand.logo &&
+              typeof brand.logo === 'string' &&
+              brand.logo.trim() !== '' &&
+              !brand.logo.endsWith('undefined');
+            return {
+              ...(defaultBrand || {}),
+              ...brand,
+              logo: hasValidLogo ? brand.logo : (defaultBrand?.logo || ''),
+            };
+          });
+        const existingNames = new Set(updated.map((b) => (b.name || '').toLowerCase().trim()));
+        const missing = DEFAULT_WHOLESALE_BRANDS.filter(
+          (b) =>
+            !existingNames.has(b.name.toLowerCase().trim()) &&
+            !deletedIds.has(b.id) &&
+            !deletedIds.has(b.name.toLowerCase().trim())
+        );
+        return [...updated, ...missing];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Sync featured brands from Supabase after initial paint so mobile phones and computers stay in lockstep
   useEffect(() => {
@@ -198,8 +209,10 @@ export function useBrandCatalog() {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(DELETED_KEY);
     } catch (e) {}
-    setBrands(DEFAULT_TRUSTED_BRANDS);
-    syncFeaturedToCloud(DEFAULT_TRUSTED_BRANDS);
+    loadDefaultBrands().then(({ DEFAULT_WHOLESALE_BRANDS }) => {
+      setBrands(DEFAULT_WHOLESALE_BRANDS);
+      syncFeaturedToCloud(DEFAULT_WHOLESALE_BRANDS);
+    });
   }, [syncFeaturedToCloud]);
 
   return {

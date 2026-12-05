@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { DEFAULT_TRUSTED_BRANDS } from '@/hooks/useBrandCatalog';
+import { DEFAULT_WHOLESALE_BRANDS } from '@/data/wholesaleBrands';
 
 export default function BrandsShowcase({
-  brands = DEFAULT_TRUSTED_BRANDS,
+  brands = DEFAULT_WHOLESALE_BRANDS,
   onNavigate,
 }) {
   const [failedImages, setFailedImages] = useState({});

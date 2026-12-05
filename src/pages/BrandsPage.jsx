@@ -17,11 +17,11 @@ import {
 import WhatsAppIcon from '@/components/WhatsAppIcon';
 import StoreDeliveryInfoCard from '@/components/StoreDeliveryInfoCard';
 import { BRANDING, CONTACT } from '@/constants/theme';
-import { DEFAULT_TRUSTED_BRANDS } from '@/hooks/useBrandCatalog';
+import { DEFAULT_WHOLESALE_BRANDS } from '@/data/wholesaleBrands';
 import { CATALOG_PRODUCTS } from '@/data/catalogProducts';
 
 export default function BrandsPage({
-  brands = DEFAULT_TRUSTED_BRANDS,
+  brands = DEFAULT_WHOLESALE_BRANDS,
   onNavigateHome,
   onNavigateProducts,
 }) {

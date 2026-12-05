@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { CATALOG_PRODUCTS } from '@/data/catalogProducts';
 
 const loadSupabase = () => import('@/lib/supabase');
+const loadDefaultCatalog = () => import('@/data/catalogProducts');
 
 const STORAGE_KEY = 'gt_wholesale_catalog_v2';
 
@@ -31,22 +31,32 @@ function normalizeProduct(p) {
 
 export function useProductCatalog() {
   const [products, setProducts] = useState(() => {
-    let rawProducts = CATALOG_PRODUCTS;
-    const CLEANUP_KEY = 'gt_default_featured_cleared_v1';
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        let parsed = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          rawProducts = parsed;
+          return parsed.map(normalizeProduct);
         }
       }
     } catch (e) {
       console.warn('Failed to parse saved catalog from localStorage:', e);
     }
-
-    return rawProducts.map(normalizeProduct);
+    return [];
   });
+
+  // Lazily populate default product catalog if nothing in localStorage yet
+  useEffect(() => {
+    if (products.length > 0) return;
+    let cancelled = false;
+    loadDefaultCatalog().then(({ CATALOG_PRODUCTS }) => {
+      if (cancelled) return;
+      setProducts((current) => (current.length > 0 ? current : CATALOG_PRODUCTS.map(normalizeProduct)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [products.length]);
 
   const [isCloudConnected, setIsCloudConnected] = useState(false);
   const isInternalUpdate = useRef(false);
@@ -283,11 +293,13 @@ export function useProductCatalog() {
 
   // Reset to original factory catalog
   const resetToDefaultCatalog = useCallback(() => {
-    const defaultCatalog = CATALOG_PRODUCTS.map((p) => ({
-      ...p,
-      isFeatured: DEFAULT_FEATURED_IDS.includes(p.id),
-    }));
-    persist(defaultCatalog);
+    loadDefaultCatalog().then(({ CATALOG_PRODUCTS }) => {
+      const defaultCatalog = CATALOG_PRODUCTS.map((p) => ({
+        ...p,
+        isFeatured: DEFAULT_FEATURED_IDS.includes(p.id),
+      }));
+      persist(defaultCatalog);
+    });
   }, [persist]);
 
   return {
