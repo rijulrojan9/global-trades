@@ -68,7 +68,7 @@ export default function AlternatingText() {
           >
             <img
               src={BRANDING.LOGO_PATH}
-              alt=""
+              alt="Global Trades medallion"
               width={288}
               height={288}
               className="size-full object-contain filter drop-shadow-sm"

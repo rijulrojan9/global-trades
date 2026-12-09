@@ -34,7 +34,7 @@ export default function MobileHeroWatermark() {
         >
           <img
             src={logoSrc}
-            alt=""
+            alt="Global Trades emblem"
             width={288}
             height={288}
             className="size-full object-contain filter drop-shadow-sm"
