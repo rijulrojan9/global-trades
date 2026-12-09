@@ -100,11 +100,14 @@ export default function Hero({ onNavigate, enable3D = false }) {
 
             {/* 2. Main Headline */}
             <h1 className="hero-header text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] 2xl:text-[6.25rem] font-black uppercase leading-[1.05] text-[#1A4C98] tracking-tight drop-shadow-[0_2px_16px_rgba(255,255,255,0.95)] w-full select-none">
-              <TextSplitter
-                text="Global Trades"
-                wordDisplayStyle="inline-block"
-                className="hero-header-word mx-1.5 sm:mx-2 md:mx-3"
-              />
+              <span className="sr-only">Global Trades Kozhikode</span>
+              <span aria-hidden="true">
+                <TextSplitter
+                  text="Global Trades"
+                  wordDisplayStyle="inline-block"
+                  className="hero-header-word mx-1.5 sm:mx-2 md:mx-3"
+                />
+              </span>
             </h1>
 
             {/* 3. Short Value Proposition with Accurate Service Area */}
